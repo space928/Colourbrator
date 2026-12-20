@@ -1,0 +1,32 @@
+# Should be a 2700-3200K halogen response
+x: 0.503y: 0.411Y
+
+
+## Idea
+Adafruit OPT4048 Tri-Stimulus XYZ Color and Lux Sensor + ESP32
+
+Capture reference colours from the desired lights
+Export channel list using print paperwork --> dmx channels
+Set all the lights to a tracker pallette for colours / intensity
+The device now walks through each fixture group, turning them on, setting rgb values and adjusting until they match the recorded reference
+The companion app then takes control of MQ to record the dmx input and merge it into the right palette
+
+interestingly, much of the process could be done on the remote device (it could send it's own artnet and directly adjust colour values itself), or it could be done from the companion app, with the device acting merely as a remote sensor.
+
+
+Workflow:
+ - Connect the device, it would have a companion app that talks to it over wifi
+ - The companion app would import the patch list and parse it
+ - Place the remote device in front of the reference light
+ - Calibrate the 'black' value
+ - Calibrate the target colours, press the button in the companion app, then press through each of the colour palettes to measure
+   - The companion app looks for the 'Set COL #' text in MQ to determine which palette was set
+   - Then it waits for the measured colour to settle before recording it
+ - Move the device to the next light (or group of lights)
+   - The companion app looks for the selected heads in the window titles
+ - Calibrate black
+ - Tap the palette to calibrate
+   - The companion app could either use the mq encoders to adjust the colour or it could set a tracker palette and adjust dmx values itself before capturing input...
+   - The former is probably easier to implement
+     - Adjust encoders until match (read the encoder text to determine rgb/cmy/rgbw/etc)
+     - Press [REC] [COL] ## [return] [y] [<-]
