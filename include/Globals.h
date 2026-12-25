@@ -7,7 +7,6 @@
 
 #include <U8g2lib.h>
 #include "CIEData.h"
-#include "AS7343.h"
 
 // ===================================
 // GLOBALS
@@ -44,17 +43,17 @@ extern bool auto_clear_display;
 
 /// @brief The measured CIE data from the sensor.
 extern CIEData cie_data;
-extern AS7343_14CH_Data spectral_data;
 /// @brief Whether a recording has been requested from the web server.
 extern bool request_recording;
 /// @brief The contents of the last recording.
 extern CIEDataRecording cie_recording;
 extern bool request_black_calibration;
-extern bool request_6500K_calibration;
+extern bool request_white_calibration;
 extern bool request_gain_calibration;
-extern bool request_spectral_data;
+extern bool enable_spectral;
 extern bool apply_calibration;
 extern bool enable_led;
+extern float requested_integration_time;
 
 // Returns the number of elements in a fixed-size array.
 #define COUNTOF(arr) (sizeof(arr) / sizeof(arr[0]))

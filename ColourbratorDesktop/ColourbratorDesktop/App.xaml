@@ -2,14 +2,14 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:ColourbratorDesktop"
-             xmlns:mica="clr-namespace:MicaWPF.Styles;assembly=MicaWPF"
              xmlns:vm="clr-namespace:ColourbratorDesktop.ViewModels"
-             StartupUri="MainWindow.xaml">
+             ThemeMode="Dark"
+             StartupUri="/Views/MainWindow.xaml">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <mica:ThemeDictionary DesignModeTheme="Dark" Theme="Dark" />
-                <mica:ControlsDictionary />
+                <!--<mica:ThemeDictionary DesignModeTheme="Dark" Theme="Dark" />
+                <mica:ControlsDictionary />-->
                 <ResourceDictionary Source="/Views/Styles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

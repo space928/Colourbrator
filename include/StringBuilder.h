@@ -30,7 +30,13 @@ class StringBuilder {
         : StringBuilder(str.c_str(), capacity) {}
     StringBuilder(const StringBuilder& other)
         : StringBuilder(other._toString()) {}
-    StringBuilder(StringBuilder&& other) = delete;
+    StringBuilder(StringBuilder&& other)
+        : first_segment(
+              std::exchange(other.first_segment, _StringBuilderSegment())),
+          last_segment(std::exchange(other.last_segment, &other.first_segment)),
+          segment_capacity(other.segment_capacity),
+          num_segments(std::exchange(other.num_segments, 1)),
+          last_str(std::exchange(other.last_str, nullptr)) {}
     StringBuilder(const char* str, int capacity = 128)
         : segment_capacity(capacity),
           num_segments(1),
@@ -74,22 +80,21 @@ class StringBuilder {
         memset(&first_segment, 0, sizeof(first_segment));
     }
 
-    const StringBuilder* append(char c) {
+    StringBuilder* append(char c) {
         auto* seg = getFreeSegment(1);
         *seg->nextChar() = c;
         seg->count++;
         return this;
     }
-    const StringBuilder* append(const char* s) {
+    StringBuilder* append(const char* s) {
         uint32_t len = strlen(s);
         auto* seg = getFreeSegment(len);
         memcpy(seg->nextChar(), s, len);
         seg->count += len;
         return this;
     }
-    const StringBuilder* append(const String& s) { return append(s.c_str()); }
-    const StringBuilder* appendSprintf(uint32_t max_size, const char* format,
-                                       ...) {
+    StringBuilder* append(const String& s) { return append(s.c_str()); }
+    StringBuilder* appendSprintf(uint32_t max_size, const char* format, ...) {
         std::va_list args;
         va_start(args, format);
         auto* seg = getFreeSegment(max_size);
@@ -100,8 +105,8 @@ class StringBuilder {
 
         return this;
     }
-    const StringBuilder* appendLine() { return append('\n'); }
-    const StringBuilder* appendLine(const char* s) {
+    StringBuilder* appendLine() { return append('\n'); }
+    StringBuilder* appendLine(const char* s) {
         uint32_t len = strlen(s);
         auto* seg = getFreeSegment(len + 1);
         memcpy(seg->nextChar(), s, len);
@@ -110,42 +115,40 @@ class StringBuilder {
         seg->count++;
         return this;
     }
-    const StringBuilder* appendLine(const String& s) {
-        return appendLine(s.c_str());
-    }
+    StringBuilder* appendLine(const String& s) { return appendLine(s.c_str()); }
 
-    const StringBuilder* append(uint64_t x) {
+    StringBuilder* append(uint64_t x) {
         auto* seg = getFreeSegment(20);
         int len = sprintf(seg->nextChar(), "%llu", x);
         seg->count += len;
         return this;
     }
-    const StringBuilder* append(uint32_t x) {
+    StringBuilder* append(uint32_t x) {
         auto* seg = getFreeSegment(11);
         int len = sprintf(seg->nextChar(), "%d", x);
         // strlen(utoa(x, seg->buff, 10));
         seg->count += len;
         return this;
     }
-    const StringBuilder* append(uint16_t x) { return append((uint32_t)x); }
-    const StringBuilder* append(uint8_t x) { return append((uint32_t)x); }
+    StringBuilder* append(uint16_t x) { return append((uint32_t)x); }
+    StringBuilder* append(uint8_t x) { return append((uint32_t)x); }
 
-    const StringBuilder* append(int64_t x) {
+    StringBuilder* append(int64_t x) {
         auto* seg = getFreeSegment(32);
         int len = sprintf(seg->nextChar(), "%ll", x);
         seg->count += len;
         return this;
     }
-    const StringBuilder* append(int32_t x) {
+    StringBuilder* append(int32_t x) {
         auto* seg = getFreeSegment(16);
         int len = sprintf(seg->nextChar(), "%d", x);
         seg->count += len;
         return this;
     }
-    const StringBuilder* append(int16_t x) { return append((uint32_t)x); }
-    const StringBuilder* append(int8_t x) { return append((uint32_t)x); }
+    StringBuilder* append(int16_t x) { return append((uint32_t)x); }
+    StringBuilder* append(int8_t x) { return append((uint32_t)x); }
 
-    const StringBuilder* append(float x, int decimal_places = -1) {
+    StringBuilder* append(float x, int decimal_places = -1) {
         auto* seg = getFreeSegment(32);
         char fmt_buff[16];
         const char* fmt;
@@ -186,7 +189,7 @@ class StringBuilder {
         return this;
     }
 
-    const StringBuilder* append(bool x) {
+    StringBuilder* append(bool x) {
         auto* seg = getFreeSegment(5);
         strcpy(seg->nextChar(), x ? "true" : "false");
         seg->count += x ? 4 : 5;

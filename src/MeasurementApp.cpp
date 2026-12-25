@@ -14,15 +14,15 @@
 // ===================================
 // GLOBALS
 CIEData cie_data;
-AS7343_14CH_Data spectral_data;
 bool request_recording;
 CIEDataRecording cie_recording;
 bool request_black_calibration;
-bool request_6500K_calibration;
+bool request_white_calibration;
 bool request_gain_calibration;
-bool request_spectral_data;
+bool enable_spectral;
 bool apply_calibration;
 bool enable_led;
+float requested_integration_time;
 
 // ===================================
 // LOCALS
@@ -155,8 +155,28 @@ static const float gain_compensation_05x_2048x[] = {0.977777778, 0.974953618,
                                                     0.933706816, 0.937207123,
                                                     0.919963201, 0.939849624,
                                                     0.92936803,  1};
+// Channel response for 2700K: xl, y, z, f1, f2, f3, f4, f5, f6, f7, f8, nir,
+// vis, fd
+const AS7343_14CH_Data target_2700k = {
+    0.130127, 0.118796, 0.020177, 0.004927, 0.005205, 0.015214, 0.032343,
+    0.039190, 0.102201, 0.140933, 0.185182, 0.205255, 0.833157, 0.833157};
+// Channel response for 2800K: xl, y, z, f1, f2, f3, f4, f5, f6, f7, f8, nir,
+// vis, fd
+const AS7343_14CH_Data target_2800k = {
+    0.136306, 0.127191, 0.023411, 0.006010, 0.006221, 0.017345, 0.035736,
+    0.042327, 0.105165, 0.141967, 0.182831, 0.196507, 0.831507, 0.831507};
+// Channel response for 3200K: xl, y, z, f1, f2, f3, f4, f5, f6, f7, f8, nir,
+// vis, fd
+const AS7343_14CH_Data target_3200k = {
+    0.156269, 0.157348, 0.037934, 0.011507, 0.011112, 0.026424, 0.048991,
+    0.053720, 0.113373, 0.142449, 0.171450, 0.166115, 0.820557, 0.820557};
+// Channel response for 6500K: xl, y, z, f1, f2, f3, f4, f5, f6, f7, f8, nir,
+// vis, fd
+const AS7343_14CH_Data target_6500k = {
+    0.170185, 0.230274, 0.140866, 0.075375, 0.056332, 0.076504, 0.098169,
+    0.081709, 0.097798, 0.095844, 0.091392, 0.062040, 0.675756, 0.675756};
 
-static Preferences measurement_prefs;
+static Preferences prefs;
 
 const char* MeasurementApp::get_name() const { return "Measurement"; }
 
@@ -176,7 +196,7 @@ static void updateIP() {
 /// to the closest millisecond.
 static void setIntegrationTime(float time_ms) {
     integration_time_ms = time_ms;
-    atime = (int)(integration_time_ms / astep_time);
+    atime = (int)(integration_time_ms / (astep_time + 1));
     max_raw_counts = std::min(65535, (astep + 1) * (atime + 1));
     as7343.setASTEP(astep);
     as7343.setATIME(atime);
@@ -326,6 +346,8 @@ static void calibrateBlack() {
         (1 << current_gain) * 0.5, dst->f1, dst->f2, dst->f3, dst->f4, dst->f5,
         dst->f6, dst->f7, dst->f8, dst->xl, dst->y, dst->z);
 
+    prefs.putBytes("calib_black", (void*)&as7343_black, sizeof(as7343_black));
+
     as7343.setSMUXModeCached(AS7343_SMUX_6CH);
     setIntegrationTime(default_integration_time_ms);
     as7343.setAutoZeroFrequency(255);
@@ -408,8 +430,7 @@ static bool calibrateGain() {
                 dst->f6, dst->f7, dst->f8, dst->xl, dst->y, dst->z);
         }
 
-        measurement_prefs.putBytes("calib_gain", (void*)&as7343_gain,
-                                   sizeof(as7343_gain));
+        prefs.putBytes("calib_gain", (void*)&as7343_gain, sizeof(as7343_gain));
     }
 
     success = true;
@@ -419,17 +440,6 @@ calib_fail:
     as7343.setAutoZeroFrequency(255);
     return success;
 }
-
-/*static constexpr AS7343_14CH_Data computeTheoreticalSpectrum(float
-temperature) {
-    // Taken from https://en.wikipedia.org/wiki/Standard_illuminant#Computation
-    //Valid for 4000K <= temperature <= 7000K
-    temperature *= 1.438776877/1.4380;
-    float xd = 0.2440630 + 0.0991 * 1000/temperature + 2.9678 *
-1000000/(temperature*temperature)-4.6070*1000000000/(temperature*temperature*temperature);
-    float yd = -3*xd*xd+2.870*xd-0.275;
-
-}*/
 
 static bool calibrate6500K() {
     setIntegrationTime(200);
@@ -452,15 +462,23 @@ static bool calibrate6500K() {
         return false;
     }
 
-    // Calibrate
-    // const float target_x = 0.45986;  // 2700K
-    // const float target_y = 0.41060;
-    // const float target_x = 0.31272;  // 6500K
-    // const float target_y = 0.32903;
-    // const float target_Y = 1;
-    // const float target_X = (1 / target_y) * target_x;
-    // const float target_Z = (1 / target_y) * (1 - target_x - target_y);
+    // Remove black offset
+    as7343_data_calib.xl = as7343_data_calib.xl - as7343_black.xl;
+    as7343_data_calib.y = as7343_data_calib.y - as7343_black.y;
+    as7343_data_calib.z = as7343_data_calib.z - as7343_black.z;
+    as7343_data_calib.f1 = as7343_data_calib.f1 - as7343_black.f1;
+    as7343_data_calib.f2 = as7343_data_calib.f2 - as7343_black.f2;
+    as7343_data_calib.f3 = as7343_data_calib.f3 - as7343_black.f3;
+    as7343_data_calib.f4 = as7343_data_calib.f4 - as7343_black.f4;
+    as7343_data_calib.f5 = as7343_data_calib.f5 - as7343_black.f5;
+    as7343_data_calib.f6 = as7343_data_calib.f6 - as7343_black.f6;
+    as7343_data_calib.f7 = as7343_data_calib.f7 - as7343_black.f7;
+    as7343_data_calib.f8 = as7343_data_calib.f8 - as7343_black.f8;
+    as7343_data_calib.nir = as7343_data_calib.nir - as7343_black.nir;
+    as7343_data_calib.vis = as7343_data_calib.vis - as7343_black.vis;
+    as7343_data_calib.fd = as7343_data_calib.fd - as7343_black.fd;
 
+    // Calibrate
     const AS7343_14CH_Data target_d65 = {0.3866, 0.4831, 0.1704, 0.0392, 0.0444,
                                          0.1134, 0.18,   0.1619, 0.2318, 0.2639,
                                          0.2204, 1,      0.0969, 1};
@@ -492,24 +510,8 @@ static bool calibrate6500K() {
     as7343_calibrations.f7 = target_d65.f7 / as7343_data_calib.f7;
     as7343_calibrations.f8 = target_d65.f8 / as7343_data_calib.f8;
 
-    /*as7343_calibrations.f1 = target_Z / as7343_data_calib.z;
-    as7343_calibrations.f2 = target_Z / as7343_data_calib.z;
-    as7343_calibrations.z = target_Z / as7343_data_calib.z;
-    as7343_calibrations.f3 = (target_Z / as7343_data_calib.z) * .667 +
-                             (target_Y / as7343_data_calib.y) * .333;
-    as7343_calibrations.f4 = (target_Z / as7343_data_calib.z) * .333 +
-                             (target_Y / as7343_data_calib.y) * .667;
-    as7343_calibrations.y = target_Y / as7343_data_calib.y;
-    as7343_calibrations.f5 =
-        ((target_Y / as7343_data_calib.y) + (target_X / as7343_data_calib.xl)) *
-        0.5;
-    as7343_calibrations.xl = target_X / as7343_data_calib.xl;
-    as7343_calibrations.f6 = target_X / as7343_data_calib.xl;
-    as7343_calibrations.f7 = target_X / as7343_data_calib.xl;
-    as7343_calibrations.f8 = target_X / as7343_data_calib.xl;*/
-
-    measurement_prefs.putBytes("calibrations", (void*)&as7343_calibrations,
-                               sizeof(as7343_calibrations));
+    prefs.putBytes("calibrations", (void*)&as7343_calibrations,
+                   sizeof(as7343_calibrations));
 
     dbg_log_info("6500K calibrations:");
     dbg_log_info("GAIN\t\tF1\tF2\tF3\tF4\tF5\tF6\tF7\tF8\tX \tY \tZ ");
@@ -567,17 +569,22 @@ void MeasurementApp::setup() {
     recording.clear();
     recording.shrink_to_fit();
 
-    measurement_prefs.begin("measurement");
+    prefs.begin("colourbrator");
+
+    enable_spectral = prefs.getBool(PREF_ENABLE_SPECTRAL);
+    apply_calibration = prefs.getBool(PREF_ENABLE_CALIBRATION);
+    enable_led = prefs.getBool(PREF_ENABLE_LED);
+
     for (int i = 0; i < 12; i++) ((float*)(void*)&as7343_calibrations)[i] = 1;
-    measurement_prefs.getBytes("calibrations", (void*)&as7343_calibrations,
-                               sizeof(as7343_calibrations));
+    prefs.getBytes("calibrations", (void*)&as7343_calibrations,
+                   sizeof(as7343_calibrations));
 
     for (int i = 0; i < 12 * COUNTOF(as7343_gain); i++)
         ((float*)(void*)&as7343_gain)[i] = 1;
-    measurement_prefs.getBytes("calib_gain", (void*)&as7343_gain,
-                               sizeof(as7343_gain));
+    prefs.getBytes("calib_gain", (void*)&as7343_gain, sizeof(as7343_gain));
 
     memset(&as7343_black, 0, sizeof(as7343_black));
+    prefs.getBytes("calib_black", (void*)&as7343_black, sizeof(as7343_black));
 
     dbg_log_info("Starting AS7343...");
     Wire.setClock(1000000);
@@ -595,13 +602,22 @@ void MeasurementApp::setup() {
     dbg_log_info("   complete!");
 }
 
-void MeasurementApp::teardown() { measurement_prefs.end(); }
+void MeasurementApp::teardown() { prefs.end(); }
 
 #define DELTA_TIME(start) ((esp_cpu_get_ccount() - start_t) / 240000.0f)
 
 bool MeasurementApp::tick() {
+    if (requested_integration_time != integration_time_ms) {
+        if (requested_integration_time == 0) {
+            if (integration_time_ms != default_integration_time_ms)
+                setIntegrationTime(default_integration_time_ms);
+        } else {
+            setIntegrationTime(requested_integration_time);
+        }
+    }
+
     uint32_t start_t = esp_cpu_get_ccount();
-    if (request_spectral_data) {
+    if (enable_spectral) {
         readSpectralData(false);
     } else {
         readBasicData(false);
@@ -611,13 +627,11 @@ bool MeasurementApp::tick() {
 
     start_t = esp_cpu_get_ccount();
     float cie_X, cie_Y, cie_Z;
-    computeXYZColour(request_spectral_data, as7343_data_calib, cie_X, cie_Y,
-                     cie_Z);
+    computeXYZColour(enable_spectral, as7343_data_calib, cie_X, cie_Y, cie_Z);
     xyz2xyY(cie_X, cie_Y, cie_Z, cie_data.x, cie_data.y, cie_data.Y);
-    spectral_data = as7343_data_calib;
+    cie_data.has_full_spectrum = enable_spectral;
+    if (enable_spectral) cie_data.spectral_data = as7343_data_calib;
     dbg_log_verbose("converted to xyY in %.3f ms", DELTA_TIME(start_t));
-
-    request_spectral_data = false;
 
     bool analog_clip, digital_clip;
     as7343.getSaturated(analog_clip, digital_clip);
@@ -635,7 +649,7 @@ bool MeasurementApp::tick() {
     if (cie_recording.state == CIEDataRecordingState::IN_PROGRESS) {
         uint32_t dt = millis() - recording_start_time;
 
-        if (dt >= 5000 || !request_recording) {
+        if (dt >= 15000 || !request_recording) {
             cie_recording.duration_ms = dt;
             cie_recording.num_samples = recording.size();
             cie_recording.samples = recording.data();
@@ -657,7 +671,7 @@ bool MeasurementApp::tick() {
     display.setFont(u8g2_font_luBIS08_tr);
     display.drawStr(0, 8, "Colourbrator");
 
-    if (request_6500K_calibration) {
+    if (request_white_calibration) {
         display.setFont(u8g2_font_scrum_tr);
         display.drawStr(16, 20, "Calibrating!");
         display.sendBuffer();
@@ -671,7 +685,7 @@ bool MeasurementApp::tick() {
             display.drawStr(16, 36, "Failure!");
         display.sendBuffer();
         delay(200);
-        request_6500K_calibration = false;
+        request_white_calibration = false;
     } else if (request_gain_calibration) {
         display.setFont(u8g2_font_scrum_tr);
         display.drawStr(16, 20, "Calibrating!");

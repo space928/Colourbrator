@@ -1,16 +1,15 @@
-﻿<mica:MicaWindow x:Class="ColourbratorDesktop.MainWindow"
+﻿<Window x:Class="ColourbratorDesktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:mica="clr-namespace:MicaWPF.Controls;assembly=MicaWPF"
         xmlns:local="clr-namespace:ColourbratorDesktop"
         xmlns:vm="clr-namespace:ColourbratorDesktop.ViewModels"
         mc:Ignorable="d"
         Title="MainWindow" Height="450" Width="800">
-    <mica:MicaWindow.DataContext>
+    <Window.DataContext>
         <vm:MainViewModel/>
-    </mica:MicaWindow.DataContext>
+    </Window.DataContext>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition/>
@@ -19,12 +18,21 @@
         <StackPanel Grid.Column="0">
 
         </StackPanel>
-        <GridSplitter Grid.Column="1"/>
-        <StackPanel Grid.Column="1">
-            <TextBlock Text="Connection" Tag="H2"/>
+        <GridSplitter Grid.Column="1" HorizontalAlignment="Left" Width="8" ResizeBehavior="PreviousAndCurrent"/>
+        <StackPanel Grid.Column="1" Margin="8,0,0,0">
+            <Label Content="Connection" Style="{StaticResource H2}"/>
             <DockPanel>
-                <TextBlock Text=""/>
+                <Label Content="Colourbrator HW" VerticalAlignment="Center"/>
+                <Button Content="↻" Command="{Binding ConnectColourbratorCommand}" Style="{StaticResource IconButton}" DockPanel.Dock="Right" Margin="2"/>
+                <Label Content="{Binding ConnectionColourbrator}" Style="{StaticResource ReadOnlyText}" DockPanel.Dock="Right" Margin="8,2,2,2" VerticalAlignment="Center"/>
             </DockPanel>
+            <DockPanel>
+                <Label Content="MagicQ"/>
+                <Button Content="↻" Command="{Binding ConnectMagicQCommand}" Style="{StaticResource IconButton}" DockPanel.Dock="Right" Margin="2"/>
+                <Label Content="{Binding ConnectionMagicQ}" Style="{StaticResource ReadOnlyText}" DockPanel.Dock="Right" Margin="8,2,2,2"/>
+            </DockPanel>
+            <Label Content="Measured Colour" Style="{StaticResource H2}"/>
+            
         </StackPanel>
     </Grid>
-</mica:MicaWindow>
+</Window>

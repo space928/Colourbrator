@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Adafruit_AS7343.h>
+#include "CIEData.h"
 
 // WARNING: Some code relies on the specific alignment and ordering of these members.
 typedef struct {
@@ -52,27 +53,6 @@ typedef struct {
     uint16_t vis3;
     uint16_t fd3;
 } AS7343_18CH_Data;
-
-// WARNING: Some code relies on the specific alignment and ordering of these members.
-typedef struct {
-    float xl;
-    float y;
-    float z;
-
-    float f1;
-    float f2;
-    float f3;
-    float f4;
-    float f5;
-    float f6;
-    float f7;
-    float f8;
-    
-    float nir;
-    float vis;
-    float fd;
-} AS7343_14CH_Data;
-
 
 class AS7343 : public Adafruit_AS7343 {
    public:

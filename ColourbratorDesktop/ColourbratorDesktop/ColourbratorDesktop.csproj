@@ -6,17 +6,41 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+    <Title>Colourbrator Desktop Application</Title>
+    <Authors>Thomas Mathieson</Authors>
+    <Company>Thomas Mathieson</Company>
+    <Description>The app that bridges the Colourbrator compact colour calibrator with MagicQ and other applications.</Description>
+    <Copyright>Copyright Thomas Mathieson 2026</Copyright>
+    <PackageProjectUrl>https://github.com/space928/Colourbrator</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/space928/Colourbrator.git</RepositoryUrl>
+    <PackageTags>wpf; dotnet; csharp; magicq; colour; calibration</PackageTags>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
   </PropertyGroup>
 
   <ItemGroup>
     <Folder Include="Included\" />
-    <Folder Include="Models\" />
-    <Folder Include="MagicQ\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\LICENSE">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+    <None Include="..\README.md" Link="README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="MicaWPF" Version="7.1.0" />
+    <PackageReference Include="Reloaded.Assembler" Version="1.0.16" />
+    <PackageReference Include="Reloaded.Hooks" Version="4.3.3" />
+    <PackageReference Include="Reloaded.Memory" Version="9.4.3" />
+    <PackageReference Include="Reloaded.Memory.Sigscan" Version="3.1.9" />
   </ItemGroup>
 
 </Project>

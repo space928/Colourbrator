@@ -11,11 +11,15 @@
 
 // ===================================
 // LOCALS
-static Preferences wifi_prefs;
+static Preferences prefs;
 static String ssid1;
 static String ssid2;
 static String pwd1;
 static String pwd2;
+static bool use_static_ip;
+static IPAddress pref_ip_addr;
+static IPAddress pref_subnet;
+static IPAddress pref_gateway;
 static uint32_t start_time;
 static bool connecting_to1 = false;
 static bool connecting_to2 = false;
@@ -35,20 +39,28 @@ void WifiSetupApp::setup() {
     dbg_log_info("Loading previous WiFi settings...");
 
     // Start Preferences
-    wifi_prefs.begin("wifi-settings", false);
+    prefs.begin("colourbrator", false);
 
     // Persisted values
-    ssid1 = wifi_prefs.getString("ssid1");
-    ssid2 = wifi_prefs.getString("ssid2");
-    pwd1 = wifi_prefs.getString("pwd1");
-    pwd2 = wifi_prefs.getString("pwd2");
+    ssid1 = prefs.getString(PREF_SSID1);
+    ssid2 = prefs.getString(PREF_SSID2);
+    pwd1 = prefs.getString(PREF_PWD1);
+    pwd2 = prefs.getString(PREF_PWD2);
+    use_static_ip = prefs.getBool(PREF_STATIC_IP);
+    if (use_static_ip) {
+        pref_ip_addr.fromString(prefs.getString(PREF_IP_ADDRESS));
+        pref_subnet.fromString(prefs.getString(PREF_SUBNET));
+        pref_gateway.fromString(prefs.getString(PREF_GATEWAY));
+
+        WiFi.config(pref_ip_addr, pref_gateway, pref_subnet);
+    }
 
     dbg_log_info("Attempting to connect to previously known networks...");
     start_time = millis();
     WiFi.scanNetworks(true);
 }
 
-void WifiSetupApp::teardown() { wifi_prefs.end(); }
+void WifiSetupApp::teardown() { prefs.end(); }
 
 void checkScanResults() {
     if (WiFi.scanComplete() >= 0) {

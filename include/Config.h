@@ -53,7 +53,7 @@
 #else
 #error Must define a board
 #endif
-#define INNACTIVITY_TIMEOUT -1// 12000 // Display timeout in ms
+#define INNACTIVITY_TIMEOUT -1  // 12000 // Display timeout in ms
 #define DEFAULT_BRIGHTNESS 128
 #define DISPLAY_WIDTH 128
 #define DISPLAY_HEIGHT 64
@@ -61,6 +61,19 @@
 
 #define WIFI_CONNECTION_ATTEMPT_TIMEOUT 10000
 #define WIFI_SETUP_SSID "Colourbrator"
+
+#define PREF_SSID1 "ssid1"
+#define PREF_SSID2 "ssid2"
+#define PREF_PWD1 "pwd1"
+#define PREF_PWD2 "pwd2"
+#define PREF_STATIC_IP "static_ip"
+#define PREF_IP_ADDRESS "ipaddr"
+#define PREF_SUBNET "subnet"
+#define PREF_GATEWAY "gateway"
+#define PREF_ENABLE_SPECTRAL "en_spectral"
+#define PREF_ENABLE_CALIBRATION "en_calib"
+#define PREF_ENABLE_LED "en_led"
+#define PREF_INTEGRATION_TIME "int_time"
 
 ///////////////////////////////////////
 //// DEBUGGING CONSTS
@@ -70,7 +83,7 @@
 
 // Uncomment whichever level of logging you want
 // #define DEBUG_VERBOSE
- #define DEBUG_INFO
+#define DEBUG_INFO
 // #define DEBUG_WARNING
 // #define DEBUG_FATAL
 
